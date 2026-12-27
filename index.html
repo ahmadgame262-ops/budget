@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f2f4f8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1117" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="موزّع الدخل">
+<title>موزّع الدخل</title>
+<style>
+:root{color-scheme:light dark;--bg:#f2f4f8;--card:#fff;--field:#f5f6fa;--text:#171a21;--muted:#687083;--line:#e1e4ec;--accent:#4c5fd5;--ok:#0b7a55;--okbg:#dcf5ea}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1117;--card:#1a1d26;--field:#232733;--text:#eceef4;--muted:#9aa2b4;--line:#303545;--accent:#6877ee;--ok:#63e6b4;--okbg:#14382c}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+.wrap{max-width:520px;margin:auto;padding:0 12px calc(24px + env(safe-area-inset-bottom))}
+header{background:var(--bg);padding:max(12px,env(safe-area-inset-top)) 0 10px}
+@media (min-height:640px){header{position:sticky;top:0;z-index:2}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;box-shadow:0 2px 10px #0000000d}
+.row{display:flex;align-items:center;gap:8px}
+.between{justify-content:space-between;flex-wrap:wrap}
+h1{font-size:1.15rem;flex:1}
+#badge{background:var(--okbg);color:var(--ok);font-weight:700;border-radius:99px;padding:2px 12px}
+input,button{font:inherit;color:inherit}
+.field{background:var(--field);border:1px solid var(--line);border-radius:12px;min-height:48px;padding:6px 12px;min-width:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#income{flex:1;width:0;font-size:1.4rem;font-weight:700;text-align:right}
+#currency{width:84px;text-align:center}
+.fields{margin:10px 0 12px}
+#bar{display:flex;height:16px;border-radius:99px;overflow:hidden;background:var(--line)}
+#bar span{display:block;height:100%}
+#list{list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.name{flex:1;width:0;min-width:0;background:transparent;border:0;border-bottom:1px dashed var(--line);font-weight:700;padding:8px 2px}
+.icon{width:44px;height:44px;flex:none;border:1px solid var(--line);border-radius:12px;background:var(--field);cursor:pointer}
+.locked .lock{border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c)}
+button:disabled{opacity:.35;cursor:default}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:48px;background:transparent;touch-action:pan-y;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(to left,var(--c) var(--v),var(--line) var(--v))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;box-sizing:border-box;width:30px;height:30px;margin-top:-11px;border-radius:50%;background:#fff;border:5px solid var(--c);box-shadow:0 1px 5px #0006}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:8px;border-radius:8px;background:var(--c)}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:30px;height:30px;border-radius:50%;background:#fff;border:5px solid var(--c);box-shadow:0 1px 5px #0006}
+input[type=range]:disabled{opacity:.45;cursor:default}
+.pctbox{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.pct{width:86px;text-align:center;font-weight:700;color:var(--text)}
+.pct:disabled{opacity:.55}
+.amt{font-size:1.2rem;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{min-height:50px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-weight:700;cursor:pointer}
+#add{grid-column:1/-1;background:var(--accent);border-color:var(--accent);color:#fff}
+#toast{position:fixed;z-index:3;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:90%;text-align:center;background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="card">
+      <div class="row">
+        <h1>موزّع الدخل</h1>
+        <span id="badge" dir="ltr"></span>
+      </div>
+      <div class="row fields">
+        <input id="income" class="field" inputmode="decimal" maxlength="15" placeholder="إجمالي الدخل" aria-label="إجمالي الدخل" autocomplete="off" enterkeyhint="done" dir="rtl">
+        <input id="currency" class="field" maxlength="8" aria-label="العملة" autocomplete="off" enterkeyhint="done" dir="auto">
+      </div>
+      <div id="bar" aria-hidden="true"></div>
+    </div>
+  </header>
+  <main>
+    <ul id="list"></ul>
+    <div class="actions">
+      <button type="button" id="add" class="btn">+ إضافة فئة</button>
+      <button type="button" id="equal" class="btn">توزيع متساوي</button>
+      <button type="button" id="reset" class="btn">إعادة ضبط</button>
+    </div>
+  </main>
+</div>
+<div id="toast" role="status"></div>
+<template id="tpl">
+  <li class="card">
+    <div class="row">
+      <span class="dot"></span>
+      <input class="name" maxlength="40" aria-label="اسم الفئة" autocomplete="off" enterkeyhint="done">
+      <button type="button" class="icon lock" aria-label="قفل النسبة"></button>
+      <button type="button" class="icon del" aria-label="حذف الفئة">🗑️</button>
+    </div>
+    <input type="range" min="0" max="100" step="0.5" aria-label="شريط النسبة">
+    <div class="row between">
+      <span class="pctbox" dir="ltr"><input class="field pct" inputmode="decimal" maxlength="5" aria-label="النسبة المئوية" autocomplete="off" enterkeyhint="done"><span>%</span></span>
+      <span class="amt" dir="ltr"></span>
+    </div>
+  </li>
+</template>
+<script>
+(() => {
+const KEY = 'income-allocator-v1';
+const COLORS = ['#4c6ef5', '#12b886', '#f59f00', '#e64980', '#7950f2', '#15aabf', '#fd7e14', '#74b816'];
+const $ = id => document.getElementById(id);
+const incomeEl = $('income'), currencyEl = $('currency'), list = $('list'), bar = $('bar');
+const fmt = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const sum = a => a.reduce((s, c) => s + c.t, 0);
+let refs = {}, snap = null, toastTimer, resetTimer;
+
+// percentages are stored as integer tenths (1000 = 100%) to avoid float drift
+const defaults = () => ({
+  income: 0,
+  currency: 'RM',
+  cats: [['ضروريات', 500], ['ادخار', 200], ['استثمار', 150], ['ترفيه', 150]]
+    .map(([name, t], i) => ({ id: i + 1, name, t, locked: false, color: COLORS[i] }))
+});
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (Number.isFinite(s.income) && typeof s.currency === 'string' && s.cats.length &&
+        s.cats.every(c => Number.isInteger(c.id) && Number.isInteger(c.t) && c.t >= 0 && typeof c.name === 'string') &&
+        sum(s.cats) === 1000) return s;
+  } catch {}
+  return defaults();
+}
+let state = load();
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch {} };
+
+function num(str, commaIsDecimal) {
+  return parseFloat(str
+    .replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632)
+    .replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776)
+    .replace(/٫/g, '.')
+    .replace(/[٬\s]/g, '')
+    .replace(/[,،]/g, commaIsDecimal ? '.' : ''));
+}
+
+function toast(msg) {
+  const el = $('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function paint(typing) {
+  for (const c of state.cats) {
+    const r = refs[c.id], p = c.t / 10;
+    r.range.value = p;
+    r.range.style.setProperty('--v', p + '%');
+    if (r.pct !== typing || num(r.pct.value, true) !== p) r.pct.value = p;
+    r.amt.textContent = '\u2068' + state.currency + '\u2069 ' + fmt.format(state.income * c.t / 1000);
+    r.seg.style.width = p + '%';
+    r.range.disabled = r.pct.disabled = c.locked;
+    r.lock.textContent = c.locked ? '🔒' : '🔓';
+    r.lock.setAttribute('aria-pressed', c.locked);
+    r.card.classList.toggle('locked', c.locked);
+    r.del.disabled = state.cats.length === 1;
+  }
+  $('badge').textContent = (sum(state.cats) / 10).toFixed(1) + '%';
+}
+
+const commit = typing => { paint(typing); save(); };
+
+function spread(items, total, weights) {
+  const w = items.map(c => weights ? weights[c.id] : c.t);
+  const ws = w.reduce((a, b) => a + b, 0);
+  items.forEach((c, i) => c.t = Math.round(ws ? total * w[i] / ws : total / items.length));
+  let diff = total - sum(items);
+  for (const c of [...items].sort((a, b) => b.t - a.t)) {
+    const step = Math.max(diff, -c.t);
+    c.t += step;
+    diff -= step;
+  }
+}
+
+function change(cat, value, typing) {
+  const free = state.cats.filter(c => c !== cat && !c.locked);
+  if (cat.locked || !free.length) {
+    paint();
+    toast('لا توجد فئة أخرى غير مقفلة لموازنة النسبة');
+    return;
+  }
+  // ratios are captured once per gesture, so dragging to 100 and back keeps them
+  if (!snap || snap.id !== cat.id) snap = { id: cat.id, w: Object.fromEntries(state.cats.map(c => [c.id, c.t])) };
+  const max = 1000 - sum(state.cats.filter(c => c !== cat && c.locked));
+  cat.t = Math.min(max, Math.max(0, Math.round(value * 10)));
+  spread(free, max - cat.t, snap.w);
+  commit(typing);
+}
+
+function remove(cat) {
+  if (state.cats.length === 1) return;
+  const rest = state.cats.filter(c => c !== cat);
+  const free = rest.filter(c => !c.locked);
+  if (!free.length && cat.t) return toast('افتح قفل فئة أخرى قبل الحذف');
+  if (free.length) spread(free, 1000 - sum(rest.filter(c => c.locked)));
+  state.cats = rest;
+  render();
+  save();
+}
+
+function render() {
+  list.textContent = bar.textContent = '';
+  refs = {};
+  for (const c of state.cats) {
+    const card = $('tpl').content.firstElementChild.cloneNode(true);
+    const q = s => card.querySelector(s);
+    const r = refs[c.id] = {
+      card, seg: document.createElement('span'), name: q('.name'), lock: q('.lock'),
+      del: q('.del'), range: q('[type=range]'), pct: q('.pct'), amt: q('.amt')
+    };
+    card.style.setProperty('--c', c.color);
+    r.seg.style.background = c.color;
+    r.name.value = c.name;
+    r.name.oninput = () => { c.name = r.name.value; save(); };
+    r.range.oninput = () => change(c, +r.range.value);
+    r.pct.oninput = () => {
+      const v = num(r.pct.value, true);
+      if (!Number.isNaN(v)) change(c, v, r.pct);
+    };
+    r.pct.onfocus = () => setTimeout(() => r.pct.select());
+    r.pct.onblur = () => paint();
+    r.lock.onclick = () => { c.locked = !c.locked; commit(); };
+    r.del.onclick = () => remove(c);
+    list.append(card);
+    bar.append(r.seg);
+  }
+  paint();
+}
+
+function fillHeader() {
+  incomeEl.value = state.income || '';
+  currencyEl.value = state.currency;
+}
+
+incomeEl.oninput = () => {
+  const v = num(incomeEl.value);
+  state.income = v > 0 && Number.isFinite(v) ? v : 0;
+  commit();
+};
+currencyEl.oninput = () => { state.currency = currencyEl.value; commit(); };
+
+$('add').onclick = () => {
+  const id = Math.max(...state.cats.map(c => c.id)) + 1;
+  const color = COLORS.find(x => !state.cats.some(c => c.color === x)) || `hsl(${id * 137.5 % 360},65%,52%)`;
+  state.cats.push({ id, name: 'فئة جديدة', t: 0, locked: false, color });
+  render();
+  save();
+  refs[id].name.focus();
+  refs[id].name.select();
+  refs[id].card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+};
+
+$('equal').onclick = () => {
+  const free = state.cats.filter(c => !c.locked);
+  if (!free.length) return toast('كل الفئات مقفلة');
+  const rest = 1000 - sum(state.cats.filter(c => c.locked));
+  const base = Math.floor(rest / free.length);
+  free.forEach((c, i) => c.t = base + (i < rest % free.length ? 1 : 0));
+  commit();
+};
+
+const resetBtn = $('reset');
+const disarm = () => {
+  clearTimeout(resetTimer);
+  delete resetBtn.dataset.armed;
+  resetBtn.textContent = 'إعادة ضبط';
+};
+resetBtn.onclick = () => {
+  if (!resetBtn.dataset.armed) {
+    resetBtn.dataset.armed = '1';
+    resetBtn.textContent = 'اضغط للتأكيد';
+    resetTimer = setTimeout(disarm, 3000);
+    return;
+  }
+  disarm();
+  state = defaults();
+  fillHeader();
+  render();
+  save();
+};
+
+for (const type of ['pointerdown', 'focusin', 'change'])
+  document.addEventListener(type, () => snap = null, true);
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT') e.target.blur();
+});
+
+fillHeader();
+render();
+})();
+</script>
+</body>
+</html>
